@@ -393,3 +393,35 @@ def InsetFeed(Rin, L, Rfit = 50):
     B = np.sqrt(A)
     C = np.arccos(B)
     return (L / pi) * C
+
+def lambda4Trafo_Z(Z2, Zfit):
+    return np.sqrt(Z2 * Zfit)
+
+def microstrip_Weff(W, h):
+    W_h = W / h
+    if (W_h < 1):
+        Z = 2 * pi
+        A = (8 / W_h) + (W_h / 4)
+        N = np.log(A)
+        return h * (Z / N)
+    else:
+        A = W_h + 2.46 - 0.49 / W_h
+        B = np.power((1 - (1 / W_h)), 6)
+        return h * (A + B)
+
+def microstrip_Z(W, h, e_r = None, e_eff = None):
+    W_h = W / h
+    if e_eff is not None:
+        e = e_eff
+    elif e_r is not None:
+        e = e_reff(e_r, W_h=W_h)
+    else:
+        raise ValueError("Provide either e_r or e_eff")
+
+    Z = 377
+    N = np.sqrt(e) * (microstrip_Weff(W, h) / h)
+    return Z / N
+
+def lambda4Trafo(Z2, Zfit, e_r):
+    Z = lambda4Trafo_Z(Z2, Zfit)
+    return
