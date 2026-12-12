@@ -368,3 +368,28 @@ def Rin_G(G1, G12):
         Input resistance R in Ohm
     """
     return 1 / (2 * (G1 + G12))
+
+def InsetFeed(Rin, L, Rfit = 50):
+    """
+    Calculate the length of the required insert feed for resistance matching
+
+    Default: Matching to 50 Ohm
+
+    Parameters
+    ----------
+    Rin [Ohm] : float
+        Input resistance of patch antenna
+    L [m] : float
+        Length of patch
+    Rfit [Ohm] : float, optional
+        Desired resistance
+
+    Returns
+    -------
+    float
+        Inset feed length in metres
+    """
+    A = Rfit / Rin
+    B = np.sqrt(A)
+    C = np.arccos(B)
+    return (L / pi) * C
