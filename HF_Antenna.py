@@ -395,21 +395,100 @@ def InsetFeed(Rin, L, Rfit = 50):
     return (L / pi) * C
 
 def lambda4Trafo_Z(Z2, Zfit):
+    """
+    Calculate the required resistance of a lambda/4 microstrip
+
+    Parameters
+    ----------
+    Z2 [Ohm] : float
+        Input resistance of load
+    Zfit [m] : float
+        Desired matching resistance
+
+    Returns
+    -------
+    float
+        Required resistance of microstrip
+    """
     return np.sqrt(Z2 * Zfit)
 
-def microstrip_Weff(W, h):
-    W_h = W / h
+def micStr_Weff(W, h, W_h=None):
+    """
+    Calculate the effective width of a microstrip
+
+    OR the effective width to length ratio
+
+    Parameters
+    ----------
+    W [m] : float
+        Width of microstrip
+    h [m] : float
+        Height of substrate
+    W_h : float, optional
+        Actual width to height ratio
+
+    Returns
+    -------
+    float
+        Either Effective width [m]
+
+        OR Effective width to height ratio
+    """
+    if W_h is None:
+        W_h = W / h
     if (W_h < 1):
         Z = 2 * pi
         A = (8 / W_h) + (W_h / 4)
         N = np.log(A)
-        return h * (Z / N)
+        res = Z / N
     else:
         A = W_h + 2.46 - 0.49 / W_h
         B = np.power((1 - (1 / W_h)), 6)
-        return h * (A + B)
+        res = A + B
+    if W_h is None:
+        return h * res
+    else:
+        return res
 
-def microstrip_Z(W, h, e_r = None, e_eff = None):
+def micStr_reqWhEffRatio(Z, e_eff):
+    """
+    Calculate the required effective W_h ratio for the given resistance
+
+    Parameters
+    ----------
+    Z [Ohm] : float
+        Desired resistance of microstrip
+    e_eff : float
+        Effective constant of microstrip
+
+    Returns
+    -------
+    float
+        Effective W_h ratio
+    """
+    return 377 / (np.sqrt(e_eff) * Z)
+
+def micStr_Z(W, h, e_r = None, e_eff = None):
+    """
+    Calculate the resistance of a microstrip
+
+    Requires either e_r or e_eff, defaults to e_eff
+
+    Parameters
+    ----------
+    W [m] : float
+        Width of microstrip
+    h [m] : float
+        Height of substrate
+    e_r : float, optional
+        Dieelectric constant
+    e_eff : float, optional
+        Effective dieelectric constant
+    Returns
+    -------
+    float [Ohm]
+        Resistance of microstrip
+    """
     W_h = W / h
     if e_eff is not None:
         e = e_eff
@@ -419,9 +498,5 @@ def microstrip_Z(W, h, e_r = None, e_eff = None):
         raise ValueError("Provide either e_r or e_eff")
 
     Z = 377
-    N = np.sqrt(e) * (microstrip_Weff(W, h) / h)
+    N = np.sqrt(e) * (micStr_Weff(W, h) / h)
     return Z / N
-
-def lambda4Trafo(Z2, Zfit, e_r):
-    Z = lambda4Trafo_Z(Z2, Zfit)
-    return
