@@ -508,7 +508,7 @@ def micStr_Z(W, h, e_r = None, e_eff = None):
     if e_eff is not None:
         e = e_eff
     elif e_r is not None:
-        e = e_reff(e_r, W_h=W_h)
+        e = eps_eff(e_r, W_h=W_h)
     else:
         raise ValueError("Provide either e_r or e_eff")
 
@@ -534,3 +534,15 @@ def micStr_Z_alt(Wh_eff, e_eff):
     Z = 377
     N = np.sqrt(e_eff) * (Wh_eff)
     return Z / N
+
+def S11_calc(Zin, Z0):
+    return (Zin - Z0) / (Zin + Z0)
+
+def Z1(Zl, Z2):
+    return np.power(Zl, 2) / Z2
+
+def dbP(lin):
+    return 20 * np.log(lin)
+
+def lLambda4(f, e_eff):
+    return c / (np.sqrt(e_eff) * f * 4)
