@@ -47,6 +47,17 @@ def e_reff(e_r, W=None, h=None, W_h=None):
     C = np.sqrt(1 + 12 / W_h)
     return A + B / C
 
+def freqWh(W_h):
+    W_h = np.asarray(W_h, dtype=float)
+    A = 1 / np.sqrt(1 + 12 / W_h)
+    B = np.where(W_h < 1, 0.04 * (1 - W_h) ** 2, 0.0)
+    return A + B
+
+def eps_eff(e_r, W_h):
+    A = (e_r + 1) / 2
+    B = (e_r - 1) / 2
+    return A + B * freqWh(W_h)
+
 def deltaL_calc(e_eff, h, W=None, W_h=None):
     """
     Calculate the extended incremental length of a microstrip line.
@@ -412,7 +423,7 @@ def lambda4Trafo_Z(Z2, Zfit):
     """
     return np.sqrt(Z2 * Zfit)
 
-def micStr_Weff(W, h, W_h=None):
+def micStr_Weff(W=None, h=None, W_h=None):
     """
     Calculate the effective width of a microstrip
 
@@ -420,9 +431,9 @@ def micStr_Weff(W, h, W_h=None):
 
     Parameters
     ----------
-    W [m] : float
+    W [m] : float, optional
         Width of microstrip
-    h [m] : float
+    h [m] : float, optional
         Height of substrate
     W_h : float, optional
         Actual width to height ratio
@@ -436,15 +447,19 @@ def micStr_Weff(W, h, W_h=None):
     """
     if W_h is None:
         W_h = W / h
-    if (W_h < 1):
-        Z = 2 * pi
-        A = (8 / W_h) + (W_h / 4)
-        N = np.log(A)
-        res = Z / N
-    else:
-        A = W_h + 2.46 - 0.49 / W_h
-        B = np.power((1 - (1 / W_h)), 6)
-        res = A + B
+    
+    res = np.where(W_h < 1,
+        (2 * pi) / np.log((8 / W_h) + (W_h / 4)),
+        W_h + 2.46 - 0.49 / W_h + np.power((1 - (1 / W_h)), 6))
+    # if (W_h < 1):
+    #     Z = 2 * pi
+    #     A = (8 / W_h) + (W_h / 4)
+    #     N = np.log(A)
+    #     res = Z / N
+    # else:
+    #     A = W_h + 2.46 - 0.49 / W_h
+    #     B = np.power((1 - (1 / W_h)), 6)
+    #     res = A + B
     if W_h is None:
         return h * res
     else:
@@ -499,4 +514,23 @@ def micStr_Z(W, h, e_r = None, e_eff = None):
 
     Z = 377
     N = np.sqrt(e) * (micStr_Weff(W, h) / h)
+    return Z / N
+
+def micStr_Z_alt(Wh_eff, e_eff):
+    """
+    Calculate the resistance of a microstrip
+
+    Parameters
+    ----------
+    Wh_eff : float
+        Effective width to heigth ratio
+    e_eff : float, optional
+        Effective dieelectric constant
+    Returns
+    -------
+    float [Ohm]
+        Resistance of microstrip
+    """
+    Z = 377
+    N = np.sqrt(e_eff) * (Wh_eff)
     return Z / N
