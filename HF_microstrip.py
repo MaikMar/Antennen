@@ -26,6 +26,33 @@ def epsEff(epsR, WtoH):
     D = np.where(WtoH < 1, 0.04 * (1 - WtoH) ** 2, 0.0)
     return A + B * (C + D)
 
+def epsEff_Acc(epsR, WtoH):
+    """
+    Effective dieelectric constant of a microstrip.
+
+    More accurate according to Prof. Tzong-Lin Wu
+
+    Parameters
+    ----------
+    epsR : float
+        Dieelectric constant of the substrate
+    WtoH : float
+        Physical width to height ratio
+
+    Returns
+    -------
+    float
+        Effective dieelectric constant
+    """
+    A = WtoH**4 + (WtoH / 52)**2
+    B = 1 + (WtoH / 18.1)**3
+    a = 1 + np.log(A) / 49 + np.log(B) / 18.7
+    b = 0.564 * ((epsR - 0.9)/(epsR + 3))**0.053
+    C = (epsR + 1) / 2
+    D = (epsR - 1) / 2
+    E = C + D * (1 + 10 / WtoH)**(-a*b)
+    return E 
+
 def Weff(W=None, h=None, WtoH=None):
     """
     A) W and h given: Effective width
