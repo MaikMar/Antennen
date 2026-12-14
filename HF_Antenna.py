@@ -1,5 +1,4 @@
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy.constants import pi, c
 from scipy.integrate import quad
 # Bessel function of the first kind of order zero
