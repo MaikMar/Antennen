@@ -1,5 +1,10 @@
+import HF_Base as bs
 import numpy as np
+# Pi and light speed
 from scipy.constants import pi, c
+from scipy.constants import physical_constants
+# Intrinsic impedance of free space
+spaceImp = physical_constants["characteristic impedance of vacuum"][0]
 
 def epsEff(epsR, WtoH):
     """
@@ -51,126 +56,87 @@ def epsEff_Acc(epsR, WtoH):
     C = (epsR + 1) / 2
     D = (epsR - 1) / 2
     E = C + D * (1 + 10 / WtoH)**(-a*b)
-    return E 
+    return E
 
-def Weff(W=None, h=None, WtoH=None):
+def impedance(WtoH, epsR=None, epsEff=None):
     """
-    A) W and h given: Effective width
+    Characteristic impedance of a microstrip.
 
-    B) WtoH given: Effective width to height ratio
+    Uses different formulas depending if the ratio is higher or lower than 1.
+
+    A) Provide physical relative permittivity which is used to calculate effective
+
+    B) Directly provide effective relative permittivity
 
     Parameters
     ----------
-    W [m] : float, A
-        Physical width of microstrip
-    h [m] : float, A
-        Physical height of substrate
-    WtoH : float, B
+    WtoH : float
         Physical width to height ratio
+    epsR : float, A
+        Physical relative permittivity of substrate
+    epsEff : float, B
+        Effective relative permittivity of substrate
 
-    Returns
-    -------
-    float
-        A) Effective width in metres
-
-        B) Effective width to height ratio
-    """
-    # If no WtoH is given, calculate it from the physical dimension
-    if WtoH is None:
-        WtoH = W / h
-
-    # Calculation used if ratio is lower than 1
-    def underOne():
-        Z = (2 * pi)
-        A = (8 / WtoH) + (WtoH / 4)
-        N = np.log(A)
-        return Z / N
-    
-    # Calculation used if ratio is higher than 1
-    def overOne():
-        A = WtoH + 2.46
-        B = -0.49 / WtoH
-        C = 1 - (1 / WtoH)
-        D = np.power(C, 6)
-        return
-
-    # Effective width to height ratio
-    # Formula dependent on width to height ratio
-    res = np.where(WtoH < 1, underOne(), overOne())
-
-    if WtoH is None:
-        # Return effective width of strip
-        return h * res
-    else:
-        # Return effective ratio
-        return res
-
-def WtoHEff(Z, epsEff):
-    """
-    Calculate the required effective WtoH ratio for the given resistance
-
-    Parameters
-    ----------
-    Z [Ohm] : float
-        Desired resistance of microstrip
-    e_eff : float
-        Effective constant of microstrip
-
-    Returns
-    -------
-    float
-        Effective WtoH ratio
-    """
-    return 377 / (np.sqrt(epsEff) * Z)
-
-def micStr_Z(W, h, e_r = None, e_eff = None):
-    """
-    Calculate the resistance of a microstrip
-
-    Requires either e_r or e_eff, defaults to e_eff
-
-    Parameters
-    ----------
-    W [m] : float
-        Width of microstrip
-    h [m] : float
-        Height of substrate
-    e_r : float, optional
-        Dieelectric constant
-    e_eff : float, optional
-        Effective dieelectric constant
     Returns
     -------
     float [Ohm]
-        Resistance of microstrip
+        Charateristic Impedance
+
+    Raises
+    ------
+    ValueError
+        If neither pyhsical nor effective relative permittivity was given
     """
-    WtoH = W / h
-    if e_eff is not None:
-        e = e_eff
-    elif e_r is not None:
-        e = eps_eff(e_r, WtoH=WtoH)
+    if epsR is not None:
+        eps = epsEff_Acc(epsR=epsR, WtoH=WtoH)
+    elif epsEff is not None:
+        eps = epsEff
     else:
-        raise ValueError("Provide either e_r or e_eff")
+        raise ValueError("Provide either the effective or physical relative permittivity")
+    # Common factor in both formula
+    A = spaceImp / np.sqrt(eps)
+    # Differentiate based on W/h ratio
+    B = np.where(WtoH < 1,
+        (1 / (2*pi)) * np.log(8 / WtoH + 0.25 * WtoH),
+        1 / (WtoH + 1.393 + 0.677 * np.log(WtoH + 1.444)))
+    return A * B
 
-    Z = 377
-    N = np.sqrt(e) * (micStr_Weff(W, h) / h)
-    return Z / N
-
-def micStr_Z_alt(Wh_eff, e_eff):
+def impedance_Acc(WtoH, epsR=None, epsEff=None):
     """
-    Calculate the resistance of a microstrip
+    Characteristic impedance of a microstrip.
+
+    More accurate according to Prof. Tzong-Lin Wu
+
+    A) Provide physical relative permittivity which is used to calculate effective
+
+    B) Directly provide effective relative permittivity
 
     Parameters
     ----------
-    Wh_eff : float
-        Effective width to heigth ratio
-    e_eff : float, optional
-        Effective dieelectric constant
+    WtoH : float
+        Physical width to height ratio
+    epsR : float, A
+        Physical relative permittivity of substrate
+    epsEff : float, B
+        Effective relative permittivity of substrate
+
     Returns
     -------
     float [Ohm]
-        Resistance of microstrip
+        Charateristic Impedance
+
+    Raises
+    ------
+    ValueError
+        If neither pyhsical nor effective relative permittivity was given
     """
-    Z = 377
-    N = np.sqrt(e_eff) * (Wh_eff)
-    return Z / N
+    if epsR is not None:
+        eps = epsEff_Acc(epsR, WtoH)
+    elif epsEff is not None:
+        eps = epsEff
+    else:
+        raise ValueError("Provide either the effective or physical relative permittivity")
+    F = 6 + (2*pi - 6) * np.exp(-np.power((30.666 / WtoH), 0.7528))
+    A = spaceImp / (2*pi * np.sqrt(eps))
+    B = np.sqrt(1 + np.power((2 / WtoH), 2))
+    return A * np.log(F / WtoH + B)
