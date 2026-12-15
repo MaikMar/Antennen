@@ -140,3 +140,6 @@ def impedance_Acc(WtoH, epsR=None, epsEff=None):
     A = spaceImp / (2*pi * np.sqrt(eps))
     B = np.sqrt(1 + np.power((2 / WtoH), 2))
     return A * np.log(F / WtoH + B)
+
+def wavelength(epsEff, f):
+    return bs.lambda0(f) / epsEff
