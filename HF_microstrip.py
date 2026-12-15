@@ -8,21 +8,21 @@ spaceImp = physical_constants["characteristic impedance of vacuum"][0]
 
 def epsEff(epsR, WtoH):
     """
-    Effective dieelectric constant of a microstrip.
+    Effective dielectric constant of a microstrip.
 
     Uses different formulas depending if the ratio is higher or lower than 1.
 
     Parameters
     ----------
     epsR : float
-        Dieelectric constant of the substrate
+        Dielectric constant of the substrate
     WtoH : float
         Physical width to height ratio
 
     Returns
     -------
     float
-        Effective dieelectric constant
+        Effective dielectric constant
     """
     A = (epsR + 1) / 2
     B = (epsR - 1) / 2
@@ -33,21 +33,21 @@ def epsEff(epsR, WtoH):
 
 def epsEff_Acc(epsR, WtoH):
     """
-    Effective dieelectric constant of a microstrip.
+    Effective dielectric constant of a microstrip.
 
     More accurate according to Prof. Tzong-Lin Wu
 
     Parameters
     ----------
     epsR : float
-        Dieelectric constant of the substrate
+        Dielectric constant of the substrate
     WtoH : float
         Physical width to height ratio
 
     Returns
     -------
     float
-        Effective dieelectric constant
+        Effective dielectric constant
     """
     A = WtoH**4 + (WtoH / 52)**2
     B = 1 + (WtoH / 18.1)**3
@@ -212,7 +212,7 @@ def freqCoup(epsR, h):
     Parameters
     ----------
     epsR : float
-        Dieelectric constant of the substrate
+        Dielectric constant of the substrate
     h [m] : float
         Physical heigth of microstrip
 
@@ -232,7 +232,7 @@ def freqCut(epsR, W, h):
     Parameters
     ----------
     epsR : float
-        Dieelectric constant of the substrate
+        Dielectric constant of the substrate
     W [m] : float
         Physical width of microstrip
     h [m] : float
@@ -243,7 +243,7 @@ def freqCut(epsR, W, h):
     float [Hz]
         Cutoff frequency f_c
     """
-    N = np.sqrt(epsR) + (2 * W + 0.8 * h)
+    N = np.sqrt(epsR) * (2 * W + 0.8 * h)
     return c / N
 
 def freqOp(fs=None, fc=None, epsR=None, W=None, h=None):
@@ -273,9 +273,8 @@ def freqOp(fs=None, fc=None, epsR=None, W=None, h=None):
         Maximum operating frequency
     """
     if fs is not None and fc is not None:
-        fA = fs
-        fB = fc
+        # returns the minimum of each frequency pair
+        return np.minimum(fs, fc)
     elif epsR is not None and W is not None and h is not None:
-        fA = freqCoup(epsR, h)
-        fB = freqCut(epsR, W, h)
+        return np.minimum(freqCoup(epsR, h), freqCut(epsR, W, h))
     return
