@@ -75,7 +75,7 @@ def impedance(WtoH, epsR=None, epsEff=None):
     epsR : float, A
         Physical relative permittivity of substrate
     epsEff : float, B
-        Effective relative permittivity of substrate
+        Effective relative permittivity
 
     Returns
     -------
@@ -118,7 +118,7 @@ def impedance_Acc(WtoH, epsR=None, epsEff=None):
     epsR : float, A
         Physical relative permittivity of substrate
     epsEff : float, B
-        Effective relative permittivity of substrate
+        Effective relative permittivity
 
     Returns
     -------
@@ -142,4 +142,140 @@ def impedance_Acc(WtoH, epsR=None, epsEff=None):
     return A * np.log(F / WtoH + B)
 
 def wavelength(epsEff, f):
+    """
+    Guided wavelength in material
+
+    Parameters
+    ----------
+    epsEff : float
+        Effective relative permittivity
+    f [Hz] : float
+        Frequency of wave
+
+    Returns
+    -------
+    float [m]
+        Wavelength in material
+    """
     return bs.lambda0(f) / epsEff
+
+def propConst(lambdaG=None, epsEff=None, f=None):
+    """
+    Propagation constant beta
+
+    A) Directly give the wavelength in the microstrip
+
+    B) Calculate wavelength through effective permittivity and frequency
+
+    Parameters
+    ----------
+    lambdaG [m] : float, A
+        Guided wavelength
+    epsEff : float, B
+        Effective relative permittivity
+    f [Hz] : float, B
+        Frequency
+
+    Returns
+    -------
+    float [1/m]
+        Propagation constant beta
+
+    Raises
+    ------
+    ValueError
+        If neither parameter set was given
+    """
+    if lambdaG is not None:
+        lam = lambdaG
+    elif epsEff is not None and f is not None:
+        lam = wavelength(epsEff, f)
+    else:
+        raise ValueError("Neither wavelength was given nor parameters to calculate it")
+    return (2 * pi) / lam
+
+def phaseVel(epsEff):
+    """
+    Phase velocity in material
+
+    Parameters
+    ----------
+    epsEff : float
+        Effective relative permittivity
+    """
+    return c / np.sqrt(epsEff)
+
+def freqCoup(epsR, h):
+    """
+    Border frequency where coupling between modes becomes significant
+
+    Parameters
+    ----------
+    epsR : float
+        Dieelectric constant of the substrate
+    h [m] : float
+        Physical heigth of microstrip
+
+    Returns
+    -------
+    float [Hz]
+        Coupling frequency f_s
+    """
+    Z = c * np.arctan(epsR)
+    N = np.sqrt(2) * pi * h * np.sqrt(epsR - 1)
+    return Z / N
+
+def freqCut(epsR, W, h):
+    """
+    Cutoff frequency of first higher-order modes
+
+    Parameters
+    ----------
+    epsR : float
+        Dieelectric constant of the substrate
+    W [m] : float
+        Physical width of microstrip
+    h [m] : float
+        Physical height of microstrip
+
+    Returns
+    -------
+    float [Hz]
+        Cutoff frequency f_c
+    """
+    N = np.sqrt(epsR) + (2 * W + 0.8 * h)
+    return c / N
+
+def freqOp(fs=None, fc=None, epsR=None, W=None, h=None):
+    """
+    Maximum operating frequency
+
+    A) Directly provide coupling and cutoff frequency
+
+    B) Provide dimensions to calculate frequencies
+
+    Parameters
+    ----------
+    fs [Hz] : float, A
+        Coupling frequency
+    fs [Hz] : float, A
+            Coupling frequency
+    epsR : float, B
+        Relative permittivity of substrate
+    W [m] : float, B
+        Physical width of microstrip
+    h [m] : float, B
+        Physical height of microstrip
+
+    Returns
+    -------
+    float [Hz]
+        Maximum operating frequency
+    """
+    if fs is not None and fc is not None:
+        fA = fs
+        fB = fc
+    elif epsR is not None and W is not None and h is not None:
+        fA = freqCoup(epsR, h)
+        fB = freqCut(epsR, W, h)
+    return
