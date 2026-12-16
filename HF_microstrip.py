@@ -277,4 +277,56 @@ def freqOp(fs=None, fc=None, epsR=None, W=None, h=None):
         return np.minimum(fs, fc)
     elif epsR is not None and W is not None and h is not None:
         return np.minimum(freqCoup(epsR, h), freqCut(epsR, W, h))
-    return
+
+def lam4_reqZ(Zload, Zfit=50):
+    """
+    Required impedance for a lambda/4 transformation from Zload to Zfit
+
+    Parameters
+    ----------
+    Zload [Ohm] : float
+        Impedance of load
+    Zfit [Ohm] : float, optional
+        Source impedance | Default = 50 Ohm
+
+    Returns
+    -------
+    float [Ohm]
+        Impedance required
+    """
+    return np.sqrt(Zload * Zfit)
+
+def lam4_prop(Zload, epsR, Zfit=50, tol=1):
+    """
+    Required W/h for a lambda/4 transformation from Zload to Zfit
+
+    Parameters
+    ----------
+    Zload [Ohm] : float
+        Impedance of load
+    epsR : float, B
+        Relative permittivity of substrate
+    Zfit [Ohm] : float, optional
+        Source impedance | Default = 50 Ohm
+    tol [%] : float, optional
+        Acceptable deviation from theoretically required impedance
+
+    Returns
+    -------
+    float [Ohm]
+        Impedance required
+    """
+    Zreq = lam4_reqZ(Zload, Zfit)
+    tol = tol / 100
+    start = 0.1
+    stop = 0.99
+    while(True):
+        WtoH = np.linspace(start, stop, 1000)
+        Z = impedance_Acc(WtoH, epsR)
+        diff = abs(Z - Zreq)
+        diffMin = np.min(diff)
+        if (diffMin < (Zreq * tol)):
+            return WtoH[np.argmin(diff)]
+        else:
+            start = WtoH[np.argmin(diff)] - (WtoH[np.argmin(diff)] * 0.1)
+            stop = WtoH[np.argmin(diff)] + (WtoH[np.argmin(diff)] * 0.1)
