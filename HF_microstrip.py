@@ -1,5 +1,6 @@
 import HF_Base as bs
 import numpy as np
+from scipy.optimize import brentq
 # Pi and light speed
 from scipy.constants import pi, c
 from scipy.constants import physical_constants
@@ -296,9 +297,11 @@ def lam4_reqZ(Zload, Zfit=50):
     """
     return np.sqrt(Zload * Zfit)
 
-def lam4_prop(Zload, epsR, Zfit=50, tol=1):
+def lam4_WtoH(Zload, epsR, Zfit=50, tol=0.5, logs=True):
     """
     Required W/h for a lambda/4 transformation from Zload to Zfit
+
+    Iterates until tolerance is met.
 
     Parameters
     ----------
@@ -313,20 +316,13 @@ def lam4_prop(Zload, epsR, Zfit=50, tol=1):
 
     Returns
     -------
-    float [Ohm]
-        Impedance required
+    float
+        Ratio of width to height
     """
-    Zreq = lam4_reqZ(Zload, Zfit)
-    tol = tol / 100
-    start = 0.1
-    stop = 0.99
-    while(True):
-        WtoH = np.linspace(start, stop, 1000)
-        Z = impedance_Acc(WtoH, epsR)
-        diff = abs(Z - Zreq)
-        diffMin = np.min(diff)
-        if (diffMin < (Zreq * tol)):
-            return WtoH[np.argmin(diff)]
-        else:
-            start = WtoH[np.argmin(diff)] - (WtoH[np.argmin(diff)] * 0.1)
-            stop = WtoH[np.argmin(diff)] + (WtoH[np.argmin(diff)] * 0.1)
+    Zreq = np.asarray(lam4_reqZ(np.asarray(Zload), Zfit))
+    res = np.zeros(Zreq.shape)
+
+    for idx, Z in np.ndenumerate(Zreq):
+        res[idx] = brentq(lambda w: impedance_Acc(w, epsR) - Z, 0.01, 100)
+
+    return res[()]
