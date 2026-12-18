@@ -38,7 +38,7 @@ def epsEff_Acc(epsR, WtoH):
     """
     Effective dielectric constant | relative permittivity.
 
-    More accurate according to Prof. Tzong-Lin Wu.
+    Hammerstad-Jensen
 
     Parameters
     ----------
@@ -52,7 +52,7 @@ def epsEff_Acc(epsR, WtoH):
     float
         Effective dielectric constant
     """
-    A = WtoH**4 + (WtoH / 52)**2
+    A = (WtoH**4 + (WtoH / 52)**2) / (WtoH**4 + 0.432)
     B = 1 + (WtoH / 18.1)**3
     a = 1 + np.log(A) / 49 + np.log(B) / 18.7
     b = 0.564 * ((epsR - 0.9)/(epsR + 3))**0.053
@@ -83,7 +83,7 @@ def impedance(WtoH, epsR=None, epsEff=None):
     Returns
     -------
     float [Ohm]
-        Charateristic Impedance
+        Characteristic Impedance
 
     Raises
     ------
@@ -102,14 +102,14 @@ def impedance(WtoH, epsR=None, epsEff=None):
     # Differentiate based on W/h ratio
     B = np.where(WtoH < 1,
         (1 / (2*pi)) * np.log(8 / WtoH + 0.25 * WtoH),
-        1 / (WtoH + 1.393 + 0.677 * np.log(WtoH + 1.444)))
+        1 / (WtoH + 1.393 + 0.667 * np.log(WtoH + 1.444)))
     return A * B
 
 def impedance_Acc(WtoH, epsR=None, epsEff=None):
     """
     Characteristic impedance of a microstrip.
 
-    More accurate according to Prof. Tzong-Lin Wu.
+    Hammerstad-Jensen
 
     A) Provide relative permittivity of substrate.
     
@@ -127,7 +127,7 @@ def impedance_Acc(WtoH, epsR=None, epsEff=None):
     Returns
     -------
     float [Ohm]
-        Charateristic Impedance
+        Characteristic Impedance
 
     Raises
     ------
@@ -162,7 +162,7 @@ def wavelength(epsEff, f):
     float [m]
         Wavelength in material
     """
-    return bs.lambda0(f) / epsEff
+    return bs.lambda0(f) / np.sqrt(epsEff)
 
 def propConst(lambdaG=None, epsEff=None, f=None):
     """
@@ -263,14 +263,14 @@ def freqOp(fs=None, fc=None, epsR=None, W=None, h=None):
     ----------
     fs [Hz] : float, A
         Coupling frequency
-    fs [Hz] : float, A
-            Coupling frequency
+    fc [Hz] : float, A
+        Cutoff frequency
     epsR : float, B
         Relative permittivity of substrate
     W [m] : float, B
         Physical width of microstrip
     h [m] : float, B
-        Physical height of microstrip
+        Physical height of substrate
 
     Returns
     -------
@@ -301,7 +301,7 @@ def lam4_reqZ(Zload, Zfit=50):
     """
     return np.sqrt(Zload * Zfit)
 
-def lam4_WtoH(Zload, epsR, Zfit=50, tol=0.5, logs=True):
+def lam4_WtoH(Zload, epsR, Zfit=50):
     """
     Required W/h for a lambda/4 transformation from Zload to Zfit
 
@@ -311,12 +311,10 @@ def lam4_WtoH(Zload, epsR, Zfit=50, tol=0.5, logs=True):
     ----------
     Zload [Ohm] : float
         Impedance of load
-    epsR : float, B
+    epsR : float
         Relative permittivity of substrate
     Zfit [Ohm] : float, optional
         Source impedance | Default = 50 Ohm
-    tol [%] : float, optional
-        Acceptable deviation from theoretically required impedance
 
     Returns
     -------
