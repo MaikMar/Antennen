@@ -4,46 +4,48 @@ from scipy.optimize import brentq
 # Pi and light speed
 from scipy.constants import pi, c
 from scipy.constants import physical_constants
-# Intrinsic impedance of free space
+# Intrinsic impedance of free space ~120*pi
 spaceImp = physical_constants["characteristic impedance of vacuum"][0]
 
 def epsEff(epsR, WtoH):
     """
-    Effective dielectric constant of a microstrip.
+    Effective dielectric constant | relative permittivity.
 
-    Uses different formulas depending if the ratio is higher or lower than 1.
+    Formula differs depending on if W/h < 1 or W/h >= 1.
 
     Parameters
     ----------
     epsR : float
-        Dielectric constant of the substrate
+        Dielectric constant | relative permittivity of the substrate
     WtoH : float
-        Physical width to height ratio
+        Ratio of the width of the microstrip to the height of the substrate 
 
     Returns
     -------
     float
         Effective dielectric constant
     """
+    # Common factors in both formula
     A = (epsR + 1) / 2
     B = (epsR - 1) / 2
-
     C = 1 / np.sqrt(1 + 12 / WtoH)
+
+    # Differentiate based on W/h ratio
     D = np.where(WtoH < 1, 0.04 * (1 - WtoH) ** 2, 0.0)
     return A + B * (C + D)
 
 def epsEff_Acc(epsR, WtoH):
     """
-    Effective dielectric constant of a microstrip.
+    Effective dielectric constant | relative permittivity.
 
-    More accurate according to Prof. Tzong-Lin Wu
+    More accurate according to Prof. Tzong-Lin Wu.
 
     Parameters
     ----------
     epsR : float
-        Dielectric constant of the substrate
+        Dielectric constant | relative permittivity of the substrate
     WtoH : float
-        Physical width to height ratio
+        Ratio of the width of the microstrip to the height of the substrate 
 
     Returns
     -------
@@ -63,20 +65,20 @@ def impedance(WtoH, epsR=None, epsEff=None):
     """
     Characteristic impedance of a microstrip.
 
-    Uses different formulas depending if the ratio is higher or lower than 1.
+    Formula differs depending on if W/h < 1 or W/h >= 1.
 
-    A) Provide physical relative permittivity which is used to calculate effective
+    A) Provide relative permittivity of substrate.
 
-    B) Directly provide effective relative permittivity
+    B) Directly provide effective relative permittivity.
 
     Parameters
     ----------
     WtoH : float
-        Physical width to height ratio
+        Ratio of the width of the microstrip to the height of the substrate 
     epsR : float, A
         Physical relative permittivity of substrate
     epsEff : float, B
-        Effective relative permittivity
+        Effective relative permittivity of construct
 
     Returns
     -------
@@ -86,14 +88,15 @@ def impedance(WtoH, epsR=None, epsEff=None):
     Raises
     ------
     ValueError
-        If neither pyhsical nor effective relative permittivity was given
+        If neither substrate nor effective relative permittivity was given.
     """
+    # Parameter checks
     if epsR is not None:
         eps = epsEff_Acc(epsR=epsR, WtoH=WtoH)
     elif epsEff is not None:
         eps = epsEff
     else:
-        raise ValueError("Provide either the effective or physical relative permittivity")
+        raise ValueError("Provide either substrate or effective relative permittivity")
     # Common factor in both formula
     A = spaceImp / np.sqrt(eps)
     # Differentiate based on W/h ratio
@@ -106,20 +109,20 @@ def impedance_Acc(WtoH, epsR=None, epsEff=None):
     """
     Characteristic impedance of a microstrip.
 
-    More accurate according to Prof. Tzong-Lin Wu
+    More accurate according to Prof. Tzong-Lin Wu.
 
-    A) Provide physical relative permittivity which is used to calculate effective
-
-    B) Directly provide effective relative permittivity
+    A) Provide relative permittivity of substrate.
+    
+    B) Directly provide effective relative permittivity.
 
     Parameters
     ----------
     WtoH : float
-        Physical width to height ratio
+        Ratio of the width of the microstrip to the height of the substrate 
     epsR : float, A
         Physical relative permittivity of substrate
     epsEff : float, B
-        Effective relative permittivity
+        Effective relative permittivity of construct
 
     Returns
     -------
@@ -129,14 +132,15 @@ def impedance_Acc(WtoH, epsR=None, epsEff=None):
     Raises
     ------
     ValueError
-        If neither pyhsical nor effective relative permittivity was given
+        If neither substrate nor effective relative permittivity was given.
     """
+    # Parameter checks
     if epsR is not None:
         eps = epsEff_Acc(epsR, WtoH)
     elif epsEff is not None:
         eps = epsEff
     else:
-        raise ValueError("Provide either the effective or physical relative permittivity")
+        raise ValueError("Provide either substrate or effective relative permittivity")
     F = 6 + (2*pi - 6) * np.exp(-np.power((30.666 / WtoH), 0.7528))
     A = spaceImp / (2*pi * np.sqrt(eps))
     B = np.sqrt(1 + np.power((2 / WtoH), 2))
@@ -149,7 +153,7 @@ def wavelength(epsEff, f):
     Parameters
     ----------
     epsEff : float
-        Effective relative permittivity
+        Effective relative permittivity of construct
     f [Hz] : float
         Frequency of wave
 
